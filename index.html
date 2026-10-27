@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตังค์กัน</title>
+<!--
+  หน้าเปิดแอป (launcher) ของ ตังค์กัน
+  มีไว้เพื่อให้ไอคอนบนหน้าจอโฮมสวยงาม แล้วพาไปที่ web app จริงบน script.google.com
+  ลิงก์ web app ไม่ได้อยู่ในไฟล์นี้ — กรอกครั้งแรกในแอป แล้วเก็บไว้ในเครื่องนั้นเท่านั้น
+-->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ตังค์กัน">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E0628B">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#FFF6F0; --card:#fff; --ink:#1A1D1B; --muted:#5B625D; --line:#F0CFDA; --accent:#E0628B; --danger:#A33A2B; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: Mali, -apple-system, 'Sukhumvit Set', sans-serif; font-size: 16px;
+         display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: 24px 16px; }
+  main { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+  .logo { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 6px 20px rgba(224,98,139,.3); }
+  h1 { margin: 0; font-size: 24px; }
+  p { margin: 0; color: var(--muted); line-height: 1.6; }
+  .card { width: 100%; background: var(--card); border: 1px solid #F6DDE5; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  label { font-size: 14px; color: var(--muted); }
+  input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; font-family: ui-monospace, Menlo, monospace; }
+  button, .btn { min-height: 48px; padding: 0 20px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .link { background: none; color: var(--accent); min-height: 44px; font-weight: 400; text-decoration: underline; }
+  .err { color: var(--danger); font-size: 14px; }
+  ol { margin: 0; padding-left: 22px; line-height: 1.9; text-align: left; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1>ตังค์กัน</h1>
+  <p>เช็กลิสต์ค่าใช้จ่ายบ้าน ติ๊กด้วยกัน 💗</p>
+
+  <!-- เปิดใน Safari ปกติ: สอนติดตั้ง -->
+  <section id="install" hidden>
+    <div class="card">
+      <b>ติดตั้งลงหน้าจอโฮม</b>
+      <ol>
+        <li>กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</li>
+        <li>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></li>
+        <li>เปิดแอปจากไอคอนใหม่ แล้ววางลิงก์ web app ครั้งแรก</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- กำลังพาไปที่ web app -->
+  <section id="going" hidden>
+    <p>🐰 กำลังเปิด ตังค์กัน…</p>
+    <button class="link" type="button" onclick="showSetup(true)">เปลี่ยนลิงก์ web app</button>
+  </section>
+
+  <!-- ตั้งค่าครั้งแรก / เปลี่ยนลิงก์ -->
+  <section id="setup" class="card" hidden>
+    <label for="url">ลิงก์ web app ของ ตังค์กัน (ลงท้ายด้วย <b>/exec</b>)</label>
+    <input id="url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+           placeholder="https://script.google.com/macros/s/…/exec">
+    <div id="err" class="err" hidden></div>
+    <button type="button" onclick="save()">บันทึกและเปิด</button>
+    <p style="font-size:13px">ลิงก์เก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่บน GitHub
+      — หาได้จาก Apps Script: การทำให้ใช้งานได้ › จัดการการทำให้ใช้งานได้ › URL ของเว็บแอป</p>
+  </section>
+</main>
+
+<script>
+  const KEY = 'tungKanUrl';
+  const $ = (id) => document.getElementById(id);
+  const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let timer = null;
+
+  function load() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function store(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } }
+  function valid(u) { return /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/(exec|dev)(\?.*)?$/.test(u); }
+
+  function showSetup(cancel) {
+    if (cancel && timer) clearTimeout(timer);
+    $('going').hidden = true; $('install').hidden = true; $('setup').hidden = false;
+    $('url').value = load(); $('url').focus();
+  }
+  function go(u) {
+    $('setup').hidden = true; $('going').hidden = false;
+    timer = setTimeout(() => location.replace(u), 900); // เว้นจังหวะให้กด "เปลี่ยนลิงก์" ได้
+  }
+  function save() {
+    const u = $('url').value.trim();
+    if (!valid(u)) { $('err').textContent = 'ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec'; $('err').hidden = false; return; }
+    $('err').hidden = true;
+    store(u);
+    go(u);
+  }
+
+  const saved = load();
+  if (standalone) { saved ? go(saved) : showSetup(); }
+  else { $('install').hidden = false; }
+</script>
+</body>
+</html>
