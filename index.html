@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ตังค์กัน">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#E0628B">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#FFF6F0">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="manifest" href="manifest.json">
@@ -36,6 +36,11 @@
   .err { color: var(--danger); font-size: 14px; }
   ol { margin: 0; padding-left: 22px; line-height: 1.9; text-align: left; }
   [hidden] { display: none !important; }
+  /* โหมดเต็มจอ: ฝัง web app ไว้ในหน้านี้ ไม่เด้งไป Safari */
+  body.app { padding: 0; display: block; overflow: hidden; height: 100dvh; }
+  #frame { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
+           width: 100%; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
+  #bottomStrip { position: fixed; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom); background: #fff; }
 </style>
 </head>
 <body>
@@ -74,6 +79,7 @@
   </section>
 </main>
 
+<div id="bottomStrip" hidden></div>
 <script>
   const KEY = 'tungKanUrl';
   const $ = (id) => document.getElementById(id);
@@ -91,7 +97,17 @@
   }
   function go(u) {
     $('setup').hidden = true; $('going').hidden = false;
-    timer = setTimeout(() => location.replace(u), 900); // เว้นจังหวะให้กด "เปลี่ยนลิงก์" ได้
+    timer = setTimeout(() => openApp(u), 900); // เว้นจังหวะให้กด "เปลี่ยนลิงก์" ได้
+  }
+  // เปิดแอปเต็มจอในหน้านี้ (iframe) แทนการเด้งไป script.google.com ที่มีแถบ Safari
+  function openApp(u) {
+    const f = document.createElement('iframe');
+    f.id = 'frame'; f.src = u; f.title = 'ตังค์กัน';
+    f.setAttribute('allow', 'clipboard-write; camera');
+    document.body.classList.add('app');
+    document.querySelector('main').hidden = true;
+    $('bottomStrip').hidden = false;
+    document.body.appendChild(f);
   }
   function save() {
     const u = $('url').value.trim();
