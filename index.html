@@ -40,6 +40,12 @@
   body.app { padding: 0; display: block; overflow: hidden; height: 100dvh; }
   #frame { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
            width: 100%; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border: 0; background: var(--bg); }
+  #badgeAsk { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 10px); z-index: 5; background: #fff;
+              border: 2px solid #F6DDE5; border-radius: 18px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(224,98,139,.25); font-size: 15px; }
+  #badgeAsk p { margin: 2px 0 10px; font-size: 13px; }
+  #badgeAsk .row { display: flex; gap: 8px; }
+  #badgeAsk button { flex: 1; min-height: 42px; font-size: 15px; }
+  #badgeAsk .no { background: #F5EEF1; color: #5B625D; }
   #bottomStrip { position: fixed; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom); background: #fff; }
 </style>
 </head>
@@ -80,6 +86,11 @@
 </main>
 
 <div id="bottomStrip" hidden></div>
+<div id="badgeAsk" hidden>
+  <b>🔢 แสดงตัวเลขบนไอคอนแอปไหม?</b>
+  <p>บอกว่ายังเหลือกี่รายการ แบบเลขแดงของ LINE · ไม่มีแจ้งเตือนเด้ง (iPhone จะถามอนุญาตการแจ้งเตือน ให้กดอนุญาต)</p>
+  <div class="row"><button class="no" type="button" onclick="badgeNo()">ไม่ต้อง</button><button type="button" onclick="badgeYes()">เปิดตัวเลข</button></div>
+</div>
 <script>
   const KEY = 'tungKanUrl';
   const $ = (id) => document.getElementById(id);
@@ -108,7 +119,33 @@
     document.querySelector('main').hidden = true;
     $('bottomStrip').hidden = false;
     document.body.appendChild(f);
+    setTimeout(maybeAskBadge, 2500);
   }
+
+  // ---------- ตัวเลขบนไอคอน (Badging API · iOS 16.4+ ต้องเปิดจากหน้าจอโฮม) ----------
+  const BKEY = 'tungKanBadgeAsked';
+  let lastCount = null;
+  const canBadge = () => 'setAppBadge' in navigator;
+  function applyBadge() {
+    if (!canBadge() || lastCount === null) return;
+    if (window.Notification && Notification.permission !== 'granted') return;
+    (lastCount > 0 ? navigator.setAppBadge(lastCount) : navigator.clearAppBadge()).catch(() => {});
+  }
+  function maybeAskBadge() {
+    let asked = ''; try { asked = localStorage.getItem(BKEY) || ''; } catch (e) {}
+    if (canBadge() && window.Notification && Notification.permission === 'default' && !asked) $('badgeAsk').hidden = false;
+  }
+  function badgeNo() { $('badgeAsk').hidden = true; try { localStorage.setItem(BKEY, 'no'); } catch (e) {} }
+  function badgeYes() {
+    $('badgeAsk').hidden = true; try { localStorage.setItem(BKEY, 'yes'); } catch (e) {}
+    Notification.requestPermission().then(applyBadge).catch(() => {});
+  }
+  window.addEventListener('message', (e) => {
+    let host = ''; try { host = new URL(e.origin).hostname; } catch (err) { return; }
+    if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(host)) return;
+    const d = e.data || {};
+    if (d.type === 'tk-badge' && typeof d.count === 'number') { lastCount = Math.max(0, Math.round(d.count)); applyBadge(); }
+  });
   function save() {
     const u = $('url').value.trim();
     if (!valid(u)) { $('err').textContent = 'ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec'; $('err').hidden = false; return; }
